@@ -30,7 +30,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
       - name: Run backend tests
-        run: npm test
+        # Frontend tests run in the frontend job, which installs frontend dependencies.
+        run: npx vitest run --config vitest.config.js
 
   frontend:
     name: Frontend tests and build
