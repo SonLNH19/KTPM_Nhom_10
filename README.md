@@ -1,126 +1,191 @@
 # Thread Theory Store
 
-Ứng dụng cửa hàng quần áo gồm giao diện React/Vite, API Express và cơ sở dữ liệu PostgreSQL. Thanh toán hiện chỉ là mô phỏng: ứng dụng không thu thập thông tin thẻ và không trừ tiền thật. Bản chạy phát triển dùng Docker Compose để khởi động cả ba dịch vụ.
+Cửa hàng quần áo trực tuyến: giao diện **React 19 + Vite**, API **Express**, cơ sở dữ liệu **PostgreSQL 16**, chạy bằng **Docker Compose**. Dự án kèm bộ kiểm thử đơn vị, tích hợp và 179 ca kiểm thử API bằng Postman/Newman.
 
-## Chạy dự án bằng Visual Studio Code
+> Thanh toán chỉ là mô phỏng: không thu thập thông tin thẻ, không trừ tiền thật. Bản tin cũng chỉ được lưu vào database, không gửi email thật.
 
-### Cần chuẩn bị
+## Chức năng
 
-- Cài Visual Studio Code.
-- Cài Docker Desktop và mở ứng dụng này trước khi chạy.
-- Trong Docker Desktop, bảo đảm Docker Engine đã khởi động.
-- Cài tiện ích Docker cho VS Code nếu muốn xem log và trạng thái container ngay trong giao diện. Tiện ích này không bắt buộc.
+**Khách hàng**
+- Duyệt, tìm kiếm, lọc, sắp xếp sản phẩm theo danh mục; xem chi tiết, biến thể, gợi ý sản phẩm.
+- Đăng ký, đăng nhập (JWT gửi qua header `Authorization: Bearer`, có refresh token và thu hồi token khi đăng xuất).
+- Giỏ hàng, mã giảm giá, đặt hàng, hủy đơn, xem lịch sử đơn.
+- Sổ địa chỉ, danh sách yêu thích, đánh giá và hỏi đáp sản phẩm, thông báo trong ứng dụng.
+- Liên hệ hỗ trợ, đăng ký/hủy đăng ký bản tin.
 
-### Khởi động
+**Quản trị** (`/secret-dashboard`, cần tài khoản admin)
+- Quản lý sản phẩm (tạo, sửa, xóa, tải ảnh, đánh dấu nổi bật) và đơn hàng (cập nhật trạng thái).
+- Duyệt đánh giá, quản lý khách hàng (đặt lại mật khẩu), tin nhắn liên hệ, người đăng ký, gửi bản tin.
+- Thống kê doanh thu.
 
-1. Mở thư mục dự án `KTPM_Nh-m_10-main` bằng VS Code (**File → Open Folder**).
-2. Mở terminal tích hợp (**Terminal → New Terminal**).
-3. Chạy lệnh:
+## Công nghệ
 
-   ```powershell
-   docker compose up --build
-   ```
+| Phần | Thư viện chính |
+|---|---|
+| Frontend | React 19, React Router 7, Zustand, Tailwind CSS 3, Framer Motion, Recharts, Axios |
+| Backend | Express 4, `pg`, `jsonwebtoken`, `bcryptjs` |
+| Database | PostgreSQL 16 (Docker), migration SQL tự chạy khi API khởi động |
+| Kiểm thử | Vitest, Testing Library, Supertest, Newman |
+| CI | GitHub Actions: test, lint, build, `npm audit` |
 
-4. Đợi lần chạy đầu tải image và cài thư viện. Khi các dịch vụ đã khởi động, mở [http://localhost:5000](http://localhost:5000).
-5. Giữ terminal chạy trong khi sử dụng. Ở chế độ phát triển, thay đổi frontend sẽ tự cập nhật trang; thay đổi backend sẽ làm API khởi động lại.
+## Chạy nhanh (Docker)
 
-Từ lần sau, nếu không đổi thư viện, Dockerfile hoặc cấu hình Compose, có thể chạy `docker compose up`.
-
-### Kết nối PostgreSQL bằng pgAdmin
-
-Database ứng dụng đã được khởi tạo và đang chạy riêng trên máy này. Trong pgAdmin, tạo Server với Host `localhost`, Port `5433`, Maintenance database `thread`, Username `thread`, Password `thread`. Schema gồm 14 bảng, có 28 sản phẩm mẫu; dữ liệu được lưu trong Docker volume `postgres_data`. Không dùng `docker compose down -v` nếu muốn giữ dữ liệu.
-
-### Tài khoản quản trị bản demo
-
-- Email: `admin@thread.local`
-- Mật khẩu: `admin123`
-
-Tài khoản này chỉ dành cho máy cá nhân chạy local. Trước khi đưa ứng dụng ra mạng công cộng, hãy tạo file `.env` từ `.env.example` và đổi `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` thành giá trị riêng.
-
-### Dừng ứng dụng
-
-Nhấn `Ctrl+C` trong terminal, sau đó chạy:
+Cần cài **Docker Desktop** và mở nó trước (Docker Engine phải đang chạy).
 
 ```powershell
-docker compose down
+docker compose up --build
 ```
 
-Dữ liệu PostgreSQL và ảnh tải lên được lưu trong Docker volumes, nên dừng container theo cách trên không xóa chúng.
+Mở <http://localhost:5000>. Lần đầu sẽ mất vài phút để tải image và cài thư viện. Từ lần sau, nếu không đổi dependency/Dockerfile/Compose, chỉ cần `docker compose up`.
 
-## Các chức năng chính
+Chế độ này dùng `compose.override.yaml`: frontend chạy Vite dev server (tự cập nhật khi sửa code), backend chạy bằng nodemon (tự khởi động lại khi sửa code).
 
-- Duyệt, tìm kiếm, lọc và sắp xếp sản phẩm.
-- Đăng ký, đăng nhập, lưu địa chỉ và danh sách yêu thích.
-- Quản lý giỏ hàng, mã giảm giá và đơn hàng với thanh toán mô phỏng.
-- Giao diện quản trị để quản lý sản phẩm, đơn hàng, đánh giá, khách liên hệ, người đăng ký bản tin và thống kê.
-- Gửi bản tin được mô phỏng và lưu trong cơ sở dữ liệu; không gửi email thật.
+Dừng: `Ctrl+C`, rồi `docker compose down`. Dữ liệu và ảnh tải lên nằm trong Docker volume nên không mất. **Không** dùng `docker compose down -v` nếu muốn giữ dữ liệu.
 
-## Chạy bản dựng production-style
+### Tài khoản admin demo
 
-Lệnh dưới đây bỏ qua `compose.override.yaml`, biên dịch frontend rồi phục vụ bản dựng từ Express:
+| Email | Mật khẩu |
+|---|---|
+| `admin@thread.local` | `admin123` |
+
+Tài khoản được tạo khi API khởi động (chỉ khi email chưa tồn tại). Chỉ dùng trên máy local; trước khi đưa ra mạng công cộng, tạo `.env` từ `.env.example` và đổi `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+
+### Bản dựng production
+
+Bỏ qua `compose.override.yaml`, build frontend rồi để Express phục vụ file tĩnh:
 
 ```powershell
 docker compose -f compose.yaml up --build
 ```
 
-Mở [http://localhost:5000](http://localhost:5000). Cần dựng lại image sau khi sửa mã nguồn.
+Mở <http://localhost:5000>. Sau khi sửa code cần build lại image.
 
-## Kiểm tra
+## Cổng và dịch vụ
 
-Từ terminal VS Code, chạy:
+| Dịch vụ | Cổng | Ghi chú |
+|---|---|---|
+| `web` | 5000 | Giao diện (dev: Vite, proxy `/api` sang `api`; production: Express phục vụ cả UI và API) |
+| `api` | 5001 (trong mạng Docker) | Chỉ có ở chế độ dev |
+| `db` | `127.0.0.1:5433` | Database `thread`, user/mật khẩu `thread`/`thread` |
+| `test-db` | 5434 | Database kiểm thử `thread_test`, dữ liệu trong tmpfs (mất khi dừng) |
+| API Postman | 5011 | API riêng nối vào `test-db`, xem [tests/postman/README.md](tests/postman/README.md) |
+
+Kết nối pgAdmin: Host `localhost`, Port `5433`, Database `thread`, Username/Password `thread`. Schema có 14 bảng và 28 sản phẩm mẫu; chi tiết ở [database/README.md](database/README.md).
+
+## Biến môi trường
+
+Xem [.env.example](.env.example). Docker Compose đã có giá trị mặc định cho môi trường local.
+
+| Biến | Ý nghĩa |
+|---|---|
+| `DATABASE_URL` | Chuỗi kết nối PostgreSQL |
+| `JWT_SECRET` | Khóa ký JWT — **bắt buộc đổi** khi triển khai |
+| `PORT` | Cổng API (mặc định 5000; `.env.example` đặt 5001 cho dev cùng Vite) |
+| `UPLOAD_DIR` | Thư mục lưu ảnh sản phẩm tải lên |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Tài khoản admin được tạo khi khởi động |
+| `NODE_ENV` | `production` thì Express phục vụ `frontend/dist`; `test` thì không tự chạy server |
+| `TEST_DATABASE_URL` | Database cho test tích hợp/Postman (tên phải kết thúc bằng `test`) |
+
+## Chạy không dùng Docker cho ứng dụng
+
+Cần Node.js 22 và một PostgreSQL đang chạy (có thể chỉ bật `db` bằng `docker compose up db`).
+
+```powershell
+npm install
+npm install --prefix frontend
+copy .env.example .env        # PORT=5001 vì Vite chuyển /api sang cổng này
+npm run dev:backend           # API
+npm run dev --prefix frontend # Vite dev server, mở địa chỉ nó in ra
+```
+
+## Lệnh npm
+
+| Lệnh | Tác dụng |
+|---|---|
+| `npm run dev` | `docker compose up --build` |
+| `npm start` | Chạy API (tự áp dụng migration) |
+| `npm run dev:backend` | Chạy API với nodemon |
+| `npm run db:migrate` | Chỉ chạy migration |
+| `npm run build` | Cài dependency và build frontend |
+| `npm test` | Test API (mock) + test frontend |
+| `npm run test:integration` | Test tích hợp với PostgreSQL thật |
+| `npm run test:all` | Cả hai loại trên |
+| `npm run test:postman` | Seed dữ liệu rồi chạy bộ Postman bằng Newman |
+| `npm run lint` / `npm run format` | ESLint / Prettier cho frontend và backend |
+
+## Kiểm thử
+
+**Test đơn vị và giao diện** — không cần database:
 
 ```powershell
 npm test
 ```
 
-Lệnh này chạy kiểm thử API và frontend. Để kiểm tra riêng việc biên dịch frontend:
+**Test tích hợp với PostgreSQL** — dùng database riêng `thread_test` ở cổng 5434, không đụng dữ liệu ứng dụng. Test từ chối chạy nếu tên database không kết thúc bằng `test`.
 
 ```powershell
-npm run build --prefix frontend
+docker compose -f compose.test.yaml up -d --wait
+npm run test:integration
+docker compose -f compose.test.yaml down
 ```
 
-### Kiểm thử tích hợp với PostgreSQL thật
+**Test API bằng Postman/Newman** — 179 ca kiểm thử, cần API chạy ở cổng 5011 nối vào `test-db`. Hướng dẫn từng bước ở [tests/postman/README.md](tests/postman/README.md).
 
-Ứng dụng dùng PostgreSQL thật khi chạy bằng Docker Compose. Database ứng dụng mở ở `localhost:5433` để pgAdmin có thể kết nối. Các test tích hợp dùng database riêng `thread_test` ở cổng `5434`, vùng lưu trữ tạm và không chia sẻ volume với ứng dụng. Test chỉ chấp nhận database có tên kết thúc bằng `_test` hoặc `test`.
-
-1. Mở Docker Desktop và đợi Docker Engine chạy.
-2. Khởi động database kiểm thử:
-
-   ```powershell
-   docker compose -f compose.test.yaml up -d --wait
-   ```
-
-3. Chạy test với PostgreSQL:
-
-   ```powershell
-   npm run test:integration
-   ```
-
-4. Dừng và xóa container database kiểm thử:
-
-   ```powershell
-   docker compose -f compose.test.yaml down
-   ```
-
-   Dữ liệu kiểm thử nằm trong vùng tạm của container và sẽ bị xóa khi container dừng/xóa. Không dùng database phát triển hoặc production cho test.
-
-Để chạy cả test mock/UI hiện có lẫn test tích hợp PostgreSQL, dùng `npm run test:all` khi test database đã khởi động.
+Kế hoạch kiểm thử và danh sách test case: [tests/TEST_PLAN.md](tests/TEST_PLAN.md). Tài liệu test case Postman: [docs/Postman_Test_Cases.docx](docs/Postman_Test_Cases.docx).
 
 ## Cấu trúc thư mục
 
-- `frontend/` — giao diện React/Vite.
-- `backend/local-server.js` — API Express và kết nối PostgreSQL.
-- `backend/migrate.js` — áp dụng migration chưa chạy và ghi lịch sử vào `schema_migrations`.
-- `database/` — các migration SQL và [hướng dẫn database](database/README.md).
-- `tests/` — kiểm thử API.
+```
+.
+├── backend/
+│   ├── local-server.js     # Toàn bộ API Express và kết nối PostgreSQL
+│   ├── migrate.js          # Áp dụng migration, ghi lịch sử vào schema_migrations
+│   └── run-migrations.js   # Script cho `npm run db:migrate`
+├── database/               # Migration SQL 001–004 và tài liệu schema
+├── frontend/
+│   ├── public/             # Ảnh danh mục/sản phẩm mẫu
+│   └── src/
+│       ├── pages/          # Các trang (Home, Shop, Cart, Admin, ...)
+│       ├── components/     # Thành phần giao diện và các tab quản trị
+│       ├── stores/         # State Zustand (user, cart, product, order, notification)
+│       └── lib/            # Axios, lưu token, nhãn danh mục
+├── tests/
+│   ├── auth.flow.test.js   # Test API với Supertest
+│   ├── integration/        # Test với PostgreSQL thật
+│   ├── postman/            # Collection, environment, script seed
+│   └── TEST_PLAN.md
+├── docs/                   # Tài liệu test case
+├── compose.yaml            # Bản production: db + web
+├── compose.override.yaml   # Bản dev: thêm api, hot reload
+├── compose.test.yaml       # Database kiểm thử
+└── Dockerfile              # Multi-stage: dev, build, production
+```
 
-## Xử lý sự cố thường gặp
+## API
 
-- **Không kết nối được Docker**: mở Docker Desktop, đợi Docker Engine sẵn sàng rồi thử lại.
-- **Cổng 5000 đang được sử dụng**: dừng ứng dụng khác đang dùng cổng đó trước khi chạy dự án.
-- **Trang mở nhưng không tải dữ liệu**: xem log `api` và `db` trong terminal hoặc Docker Desktop; đợi PostgreSQL báo healthy rồi tải lại trang.
-- **Không đăng nhập được tài khoản demo**: kiểm tra log API; tài khoản admin được tạo khi API khởi động và chỉ được thêm nếu email chưa tồn tại.
+Tất cả endpoint nằm dưới `/api`:
 
-## Ghi chú dữ liệu
+| Nhóm | Đường dẫn |
+|---|---|
+| Xác thực | `/auth/signup`, `/auth/login`, `/auth/logout`, `/auth/refresh-token`, `/auth/profile` |
+| Sản phẩm | `/products`, `/products/:id`, `/products/featured`, `/products/category/:category`, `/products/recommendations`, `/products/:id/feature` |
+| Giỏ hàng, mã giảm giá | `/cart`, `/cart/:id`, `/coupons`, `/coupons/validate` |
+| Thanh toán, đơn hàng | `/payments/create-checkout-session`, `/payments/checkout-success`, `/orders`, `/orders/:id`, `/orders/:id/cancel`, `/orders/:id/status`, `/orders/admin` |
+| Tài khoản | `/account/profile`, `/account/addresses`, `/account/wishlist`, `/account/reviews/:productId`, `/account/admin/customers` |
+| Đánh giá, hỏi đáp | `/reviews`, `/reviews/:id`, `/questions/:productId`, `/questions/:id` |
+| Hỗ trợ | `/support/contact`, `/support/subscribe`, `/support/unsubscribe`, `/support/subscribers`, `/support/newsletter/send` |
+| Khác | `/notifications`, `/analytics`, `/health` |
 
-Ảnh sản phẩm mẫu dùng ảnh danh mục có sẵn trong `frontend/public`; một số sản phẩm trong cùng danh mục dùng chung ảnh. Ảnh sản phẩm tải lên được lưu riêng trong Docker volume.
+Ví dụ request/response đầy đủ xem trong collection Postman.
+
+## Xử lý sự cố
+
+- **Không kết nối được Docker**: mở Docker Desktop, đợi Engine sẵn sàng rồi chạy lại.
+- **Cổng 5000/5433/5434 đã bị dùng**: dừng chương trình đang chiếm cổng, hoặc đổi cổng trong file Compose.
+- **Trang mở nhưng không có dữ liệu**: xem log `api` và `db`; đợi PostgreSQL báo healthy rồi tải lại trang.
+- **Không đăng nhập được admin demo**: admin chỉ được tạo nếu email chưa tồn tại. Nếu đã đổi mật khẩu trước đó, mật khẩu trong `.env` không ghi đè.
+- **Muốn reset toàn bộ dữ liệu**: `docker compose down -v` (xóa cả database và ảnh tải lên).
+
+## Ghi chú
+
+Ảnh sản phẩm mẫu dùng ảnh danh mục trong `frontend/public`; một số sản phẩm cùng danh mục dùng chung ảnh. Ảnh tải lên được lưu trong volume `product_images`.

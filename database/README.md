@@ -81,7 +81,7 @@ DATABASE_URL=postgres://postgres:MAT_KHAU_POSTGRES@localhost:5433/thread
 JWT_SECRET=thay-bang-chuoi-bi-mat-rieng
 ADMIN_EMAIL=admin@thread.local
 ADMIN_PASSWORD=thay-mat-khau-quan-tri
-PORT=5000
+PORT=5001
 ```
 
 Thay `MAT_KHAU_POSTGRES` bằng mật khẩu PostgreSQL bạn đã đặt. Chạy `npm run db:migrate` để tạo schema và sản phẩm mẫu, sau đó khởi động backend bằng `npm start`. Không dùng mật khẩu mẫu trên môi trường công khai.
