@@ -1,0 +1,6 @@
+# Docker files are for local runs; Vercel uses vercel.json and api/index.js.
+Dockerfile
+.dockerignore
+compose*.yaml
+.env.local
+.vercel
