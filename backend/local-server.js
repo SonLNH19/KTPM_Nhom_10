@@ -103,6 +103,8 @@ const saveImage = async (data) => {
   if (!data?.startsWith("data:image/")) return data;
   const m = data.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   if (!m) throw Error("Invalid image");
+  // Vercel has no persistent disk, so the validated image is stored in the database as-is.
+  if (process.env.VERCEL) return data;
   const dir = process.env.UPLOAD_DIR || "uploads";
   await fs.mkdir(dir, { recursive: true });
   const name = `${uid()}.${m[1] === "jpeg" ? "jpg" : m[1]}`;
@@ -1264,7 +1266,8 @@ app.use((err, req, res, _next) => {
       err.code === "23505" ? "Already exists" : err.message || "Server error",
   });
 });
-if (process.env.NODE_ENV !== "test")
+// Vercel imports the app from api/index.js; migrations and admin seeding run once from a local machine.
+if (process.env.NODE_ENV !== "test" && !process.env.VERCEL)
   (async () => {
     await runMigrations(pool);
     if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD)

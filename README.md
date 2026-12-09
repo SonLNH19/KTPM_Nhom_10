@@ -60,6 +60,34 @@ docker compose -f compose.yaml up --build
 
 Mở <http://localhost:5000>. Sau khi sửa code cần build lại image.
 
+### Deploy lên Vercel (miễn phí)
+
+Vercel phục vụ frontend từ `frontend/dist` và chạy API dưới dạng serverless function ([api/index.js](api/index.js), cấu hình trong [vercel.json](vercel.json)). Vercel không có PostgreSQL miễn phí sẵn, nên dùng [Neon](https://neon.tech) (gói Free).
+
+1. **Tạo database Neon**: đăng ký Neon, tạo project, copy hai chuỗi kết nối: bản *Pooled* (host có `-pooler`) cho Vercel và bản *Direct* cho bước 2. Cả hai phải có `?sslmode=require`.
+2. **Tạo bảng và tài khoản admin** (chạy một lần từ máy mình, trong PowerShell):
+
+   ```powershell
+   $env:DATABASE_URL = "<chuỗi Direct của Neon>"
+   $env:JWT_SECRET = "tam-thoi"
+   $env:ADMIN_EMAIL = "<email admin>"
+   $env:ADMIN_PASSWORD = "<mật khẩu mạnh>"
+   npm start
+   ```
+
+   Khi thấy `Thread Theory running`, nhấn `Ctrl+C`. Migration và tài khoản admin đã được tạo trên Neon.
+3. **Import vào Vercel**: đăng nhập [vercel.com](https://vercel.com) bằng GitHub → **Add New → Project** → chọn repo → Framework Preset **Other**, Root Directory là thư mục gốc repo (giữ nguyên nếu repo chỉ chứa dự án này).
+4. **Environment Variables** trong Vercel:
+
+   | Tên | Giá trị |
+   |---|---|
+   | `DATABASE_URL` | Chuỗi *Pooled* của Neon |
+   | `JWT_SECRET` | Chuỗi ngẫu nhiên dài (ví dụ từ `node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"`) |
+
+5. Bấm **Deploy**. Sau đó mỗi lần push lên nhánh `main`, Vercel tự deploy lại.
+
+Giới hạn trên Vercel: ảnh tải lên được lưu thẳng trong database (base64) vì serverless không có ổ đĩa lâu dài; mỗi request tối đa 4,5 MB nên ảnh tải lên nên nhỏ hơn khoảng 3 MB. Khi thêm migration mới, chạy lại bước 2 (hoặc `npm run db:migrate` với `DATABASE_URL` của Neon).
+
 ## Cổng và dịch vụ
 
 | Dịch vụ | Cổng | Ghi chú |
